@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoodSave - Reduce Food Waste, Feed the Needy</title>
+    <!-- Google Maps JS API -->
+    <script async defer src="https://maps.googleapis.com/maps/api/js?key=YOUR_GOOGLE_MAPS_API_KEY&callback=initMap&libraries=geometry"></script>
+    <style>
+        /* CSS: Responsive and User-Friendly Styling */
+        body {
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+            color: #333;
+            line-height: 1.6;
+        }
+        header {
+            background-color: #4CAF50;
+            color: white;
+            padding: 15px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        nav {
+            background-color: #333;
+            padding: 10px;
+            text-align: center;
+        }
+        nav button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            margin: 0 5px;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        nav button:hover {
+            background: #45a049;
+        }
+        main {
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 20px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        input, select, textarea, button {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            cursor: pointer;
+            border: none;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        button.danger {
+            background-color: #f44336;
+        }
+        button.danger:hover {
+            background-color: #da190b;
+        }
+        .section {
+            display: none;
+            margin-bottom: 20px;
+        }
+        .section.active {
+            display: block;
+        }
+        ul {
+            list-style: none;
+            padding: 0;
+        }
+        li {
+            border: 1px solid #ddd;
+            margin: 10px 0;
+            padding: 15px;
+            border-radius: 4px;
+            background: #fafafa;
+        }
+        #map {
+            height: 400px;
+            width: 100%;
+            border-radius: 4px;
+            margin-top: 10px;
+        }
+        .alert {
+            padding: 10px;
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border-color: #f5c6cb;
+        }
+        /* Home Page Layout Styles (Dashboard Enhancements) */
+        .home-content {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .mission {
+            background: linear-gradient(to right, #4CAF50, #45a049);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .how-we-work {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .how-we-work ol {
+            list-style-position: inside;
+            text-align: left;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .how-we-work li {
+            margin: 10px 0;
+            padding: 5px;
+            background: white;
+            border-left: 4px solid #4CAF50;
+            padding-left: 10px;
+        }
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .actions button {
+            flex: 1;
+            min-width: 150px;
+        }
+        footer {
+            text-align: center;
+            padding: 10px;
+            background: #333;
+            color: white;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+        @media (max-width: 600px) {
+            main {
+                margin: 10px;
+                padding: 10px;
+            }
+            form {
+                gap: 5px;
+            }
+            .actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>FoodSave</h1>
+        <p>A Non-Profit Platform to Reduce Food Waste and Fight Hunger</p>
+    </header>
+
+    <nav id="nav">
+        <!-- Dynamic nav buttons based on user role -->
+    </nav>
+
+    <main>
+        <!-- Authentication Section -->
+        <section id="auth-section" class="section active">
+            <h2 id="auth-title">Welcome to FoodSave - Login or Register</h2>
+            <form id="auth-form">
+                <input type="email" id="email" placeholder="Email" required>
+                <input type="password" id="password" placeholder="Password" required>
+                <select id="role">
+                    <option value="donor">Donor (Restaurant/Household)</option>
+                    <option value="ngo">NGO/Shelter</option>
+                    <option value="volunteer">Volunteer</option>
+                </select>
+                <button type="submit">Login</button>
+                <button type="button" id="register-btn">Register New User</button>
+                <div id="auth-message"></div>
+            </form>
+        </section>
+
+        <!-- Dashboard/Home Page Section -->
+        <section id="dashboard-section" class="section">
+            <h2>Welcome to FoodSave Dashboard</h2>
+            <div id="user-info"></div>
+            <button id="logout-btn" class="danger">Logout</button>
+            
+            <div id="dashboard-content" class="home-content">
+                <!-- FoodSave Mission and What We're Doing -->
+                <div class="mission">
+                    <h3>Our Mission at FoodSave</h3>
+                    <p>Every year, millions of tons of edible food are wasted while millions face hunger. FoodSave is a non-profit organization dedicated to bridging this gap. We connect food donors (restaurants, households, hotels) with NGOs, shelters, and volunteers to redistribute surplus food safely and efficiently. By minimizing waste, we reduce environmental harm, promote social equality, and foster a culture of responsible sharing.</p>
+                    <h4>What We're Doing</h4>
+                    <ul style="list-style: disc; text-align: left; max-width: 600px; margin: 0 auto;">
+                        <li>Empowering donors to list surplus food instantly.</li>
+                        <li>Matching listings with nearby NGOs and volunteers using location-based alerts.</li>
+                        <li>Optimizing pickup and delivery routes to ensure timeliness and freshness.</li>
+                        <li>Building a community of volunteers to collect and deliver food to those in need (shelters, community kitchens).</li>
+                        <li>Tracking impact through successful redistributions and sustainability metrics.</li>
+                    </ul>
+                </div>
+
+                <!-- How Our Organization Works -->
+                <div class="how-we-work">
+                    <h3>How FoodSave Works</h3>
+                    <p>We operate a user-friendly platform that streamlines the entire process. Here's our simple workflow:</p>
+                    <ol>
+                        <li><strong>Donors List Surplus Food</strong>: Restaurants, households, or hotels post details about available food, including type, quantity, and location.</li>
+                        <li><strong>Real-Time Alerts</strong>: Our system notifies nearby NGOs, shelters, or volunteers via email/simulated notifications.</li>
+                        <li><strong>Pickup Requests</strong>: Interested NGOs/volunteers request to collect the food and view optimized routes.</li>
+                        <li><strong>Efficient Routing & Pickup</strong>: Using Google Maps, we provide the quickest paths to preserve food quality. Volunteers or NGO staff pick up the food.</li>
+                        <li><strong>Delivery to the Needy</strong>: Food is redistributed to beneficiaries like shelters, community kitchens, or individuals in need, tracking status from available to delivered.</li>
+                    </ol>
+                    <p>Join us in creating a zero-waste future! Your role is key to our success.</p>
+                </div>
+
+                <!-- User-Specific Actions -->
+                <div class="actions" id="user-actions">
+                    <!-- Dynamically populated based on role -->
+                </div>
+            </div>
+        </section>
+
+        <!-- List Food Section (Donors) -->
+        <section id="list-food-section" class="section">
+            <h2>List Surplus Food with FoodSave</h2>
+            <form id="listing-form">
+                <input type="text" id="title" placeholder="Food Title (e.g., Surplus Pizza)" required>
+                <textarea id="description" placeholder="Description" rows="3"></textarea>
+                <select id="food-type">
+                    <option value="vegetarian">Vegetarian</option>
+                    <option value="non_veg">Non-Veg</option>
+                    <option value="other">Other</option>
+                </select>
+                <input type="number" id="quantity" placeholder="Quantity (portions)" min="1" required>
+                <input type="datetime-local" id="expiry-time" required>
+                <input type="text" id="location" placeholder="Location (e.g., 123 Main St, City)" required>
+                <button type="submit">List Food</button>
+            </form>
+            <div id="listing-message"></div>
+        </section>
+
+        <!-- View Listings Section (NGOs/Volunteers) -->
+        <section id="listings-section" class="section">
+            <h2>FoodSave: Nearby Surplus Food Listings</h2>
+            <button id="fetch-nearby-btn">Fetch Nearby Listings (Use Your Location)</button>
+            <ul id="listings-list"></ul>
+            <div id="listings-message"></div>
+        </section>
+
+        <!-- Pickup Requests Section -->
+        <section id="requests-section" class="section">
+            <h2>FoodSave: My Pickup Requests</h2>
+            <ul id="requests-list"></ul>
+            <button id="back-to-dashboard">Back to Home</button>
+        </section>
+
+        <!-- Map Section for Route Optimization -->
+        <section id="map-section" class="section">
+            <h2>FoodSave: Route Optimization</h2>
+            <p id="route-info"></p>
+            <div id="map"></div>
+            <button id="back-from-map">Back to Home</button>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2023 FoodSave. Empowering Communities to Save Food and Lives. | Non-Profit Organization</p>
+    </footer>
+
+    <script>
+        // JavaScript: Core App Logic (Simulates Backend with localStorage)
+        let currentUser = null;
+        let map = null;
+        let directionsService = null;
+        let directionsRenderer = null;
+
+        // Mock Data Structures (Simulate MySQL Tables)
+        function getListings() {
+            return JSON.parse(localStorage.getItem('listings') || '[]');
+        }
+        function saveListings(listings) {
+            localStorage.setItem('listings', JSON.stringify(listings));
+        }
+        function getRequests() {
+            return JSON.parse(localStorage.getItem('requests') || '[]');
+        }
+        function saveRequests(requests) {
+            localStorage.setItem('requests', JSON.stringify(requests));
+        }
+        function getUsers() {
+            return JSON.parse(localStorage.getItem('users') || '[]');
+        }
+        function saveUsers(users) {
+            localStorage.setItem('users', JSON.stringify(users));
+        }
+        function notifyUsers(email, message) {
+            console.log(`FoodSave Notification sent to ${email}: ${message}`); // Mock email
+            alert(`FoodSave Notification: ${message} (Check console for details)`);
+        }
+
+        // Google Maps Initialization
+        function initMap() {
+            map = new google.maps.Map(document.getElementById('map'), {
+                zoom: 13,
+                center: { lat: 37.7749, lng: -122.4194 } // Default: San Francisco
+            });
+            directionsService = new google.maps.DirectionsService();
+            directionsRenderer = new google.maps.DirectionsRenderer();
+            directionsRenderer.setMap(map);
+        }
+
+        // Geocode Address to Lat/Lng
+        async function geocodeAddress(address) {
+            const geocoder = new google.maps.Geocoder();
+            return new Promise((resolve, reject) => {
+                geocoder.geocode({ address }, (results, status) => {
+                    if (status === 'OK' && results[0]) {
+                        resolve({
+                            lat: results[0].geometry.location.lat(),
+                            lng: results[0].geometry.location.lng(),
+                            formatted: results[0].formatted_address
+                        });
+                    } else {
+                        reject('Geocoding failed');
+                    }
+                });
+            });
+        }
+
+        // Calculate Distance (Google Distance Matrix)
+        async function getDistance(origin, destination) {
+            const service = new google.maps.DistanceMatrixService();
+            return new Promise((resolve, reject) => {
+                service.getDistanceMatrix(
+                    {
+                        origins: [origin],
+                        destinations: [destination],
+                        travelMode: 'DRIVING'
+                    },
+                    (response, status) => {
+                        if (status === 'OK' && response.rows[0].elements[0].status === 'OK') {
+                            const dist = response.rows[0].elements[0].distance.value / 1000; // km
+                            resolve(dist);
+                        } else {
+                            reject('Distance calculation failed');
+                        }
+                    }
+                );
+            });
+        }
+
+        // Auth Functions
+        document.getElementById('auth-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const role = document.getElementById('role').value;
+            let users = getUsers();
+            let user = users.find(u => u.email === email);
+            if (user && user.password === password && user.role === role) {
+                currentUser = user;
+                localStorage.setItem('currentUser', JSON.stringify(user));
+                showSection('dashboard');
+                updateNav();
+                showUserInfo();
+                updateUserActions();
+            } else {
+                showMessage('auth-message', 'Invalid credentials. Try registering.', 'error');
+            }
+        });
+
+        document.getElementById('register-btn').addEventListener('click', () => {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const role = document.getElementById('role').value;
+            let users = getUsers();
+            if (!users.find(u => u.email === email)) {
+                const newUser = { id: Date.now(), email, password, role, location: '' };
+                users.push(newUser);
+                saveUsers(users);
+                showMessage('auth-message', 'Registered with FoodSave! Now login.', 'alert');
+            } else {
+                showMessage('auth-message', 'User already exists in FoodSave.', 'error');
+            }
+        });
+
+        function showUserInfo() {
+            document.getElementById('user-info').innerHTML = `<p>Welcome to FoodSave, ${currentUser.role}: ${currentUser.email}</p>`;
+        }
+
+        // Update User Actions in Dashboard
+        function updateUserActions() {
+            const actions = document.getElementById('user-actions');
+            let buttons = '';
+            if (currentUser.role === 'donor') {
+                buttons = `
+                    <button id="list-food-btn" onclick="showSection('list-food')">List Surplus Food</button>
+                    <button onclick="showSection('dashboard')">Refresh Home</button>
+                `;
+            } else if (currentUser.role === 'ngo' || currentUser.role === 'volunteer') {
+                buttons = `
+                    <button id="view-listings-btn" onclick="showSection('listings')">View Nearby Listings</button>
+                    <button id="my-requests-btn" onclick="showSection('requests')">My Pickup Requests</button>
+                    <button onclick="showSection('dashboard')">Refresh Home</button>
+                `;
+            } else {
+                buttons = `<button onclick="showSection('dashboard')">Refresh Home</button>`;
+            }
+            actions.innerHTML = buttons;
+        }
+
+        // Navigation and Section Switching
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(`${sectionId}-section`).classList.add('active');
+        }
+
+        function updateNav() {
+            const nav = document.getElementById('nav');
+            if (currentUser) {
+                let navButtons = `
+                    <button onclick="showSection('dashboard')">Home</button>
+                `;
+                if (currentUser.role === 'donor') {
+                    navButtons += '<button onclick="showSection(\'list-food\')">List Food</button>';
+                }
+                if (currentUser.role === 'ngo' || currentUser.role === 'volunteer') {
+                    navButtons += '<button onclick="showSection(\'listings\')">View Listings</button><button onclick="showSection(\'requests\')">My Requests</button>';
+                }
+                navButtons += '<button class="danger" onclick="logout()">Logout</button>';
+                nav.innerHTML = navButtons;
+            }
+        }
+
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('currentUser');
+            showSection('auth');
+            document.getElementById('nav').innerHTML = '';
+            document.getElementById('user-actions').innerHTML = '';
+        }
+
+        document.getElementById('logout-btn').addEventListener('click', logout);
+
+        // List Food (Donors) - Updated messages
+        document.getElementById('listing-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = {
+                id: Date.now(),
+                donor: currentUser.id,
+                title: document.getElementById('title').value,
+                description: document.getElementById('description').value,
+                food_type: document.getElementById('food-type').value,
+                quantity: parseInt(document.getElementById('quantity').value),
+                expiry_time: document.getElementById('expiry-time').value,
+                location: document.getElementById('location').value,
+                lat: 0, lng: 0, // To be geocoded
+                status: 'available'
+            };
+            try {
+                const geo = await geocodeAddress(formData.location);
+                formData.lat = geo.lat;
+                formData.lng = geo.lng;
+                formData.location = geo.formatted;
+                let listings = getListings();
+                listings.push(formData);
+                saveListings(listings);
+                // Notify nearby users (simulate)
+                let users = getUsers().filter(u => (u.role === 'ngo' || u.role === 'volunteer') && u.lat && u.lng);
+                for (let user of users) {
+                    const dist = await getDistance({ lat: formData.lat, lng: formData.lng }, { lat: user.lat, lng: user.lng });
+                    if (dist <= 10) {
+                        notifyUsers(user.email, `New surplus via FoodSave: ${formData.title} nearby!`);
+                    }
+                }
+                showMessage('listing-message', 'Food listed with FoodSave! Nearby users notified.', 'alert');
+                document.getElementById('listing-form').reset();
+                showSection('dashboard');
+            } catch (err) {
+                showMessage('listing-message', `Error: ${err}`, 'error');
+            }
+        });
+
+        // View Nearby Listings (NGOs/Volunteers) - Updated headers/messages
+        document.getElementById('fetch-nearby-btn').addEventListener('click', async () => {
+            if (!navigator.geolocation) {
+                showMessage('listings-message', 'Geolocation not supported.', 'error');
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(async (pos) => {
+                const userLat = pos.coords.latitude;
+                const userLng = pos.coords.longitude;
+                // Update user location if needed
+                let users = getUsers();
+                let user = users.find(u => u.id === currentUser.id);
+                user.lat = userLat;
+                user.lng = userLng;
+                saveUsers(users);
+                let listings = getListings().filter(l => l.status === 'available');
+                let nearby = [];
+                for (let listing of listings) {
+                    try {
+                        const dist = await getDistance({ lat: userLat, lng: userLng }, { lat: listing.lat, lng: listing.lng });
+                        if (dist <= 10) {
+                            nearby.push({ ...listing, distance: dist.toFixed(2) });
+                        }
+                    } catch (err) {
+                        console.error(err);
+                    }
+                }
+                displayListings(nearby);
+            }, (err) => showMessage('listings-message', 'Location access denied.', 'error'));
+        });
+
+        function displayListings(listings) {
+            const list = document.getElementById('listings-list');
+            list.innerHTML = '';
+            if (listings.length === 0) {
+                list.innerHTML = '<li>No nearby FoodSave listings found.</li>';
+                return;
+            }
+            listings.forEach(listing => {
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <h3>${listing.title}</h3>
+                    <p>${listing.description} - ${listing.quantity} portions - Type: ${listing.food_type}</p>
+                    <p>Location: ${listing.location} (Distance: ${listing.distance} km)</p>
+                    <p>Expires: ${new Date(listing.expiry_time).toLocaleString()}</p>
+                    <button onclick="requestPickup(${listing.id})">Request Pickup via FoodSave</button>
+                    <button onclick="optimizeRoute(${listing.id})">View Route</button>
+                `;
+                list.appendChild(li);
+            });
+        }
+
+        async function requestPickup(listingId) {
+            const listing = getListings().find(l => l.id === listingId);
+            if (!listing) return;
+            let requests = getRequests();
+            const request = {
+                id: Date.now(),
+                listing: listingId,
+                requester: currentUser.id,
+                status: 'pending',
+                pickup_time: null,
+                route_directions: ''
+            };
+            requests.push(request);
+            saveRequests(requests);
+            // Update listing status
+            let listings = getListings();
+            let l = listings.find(l => l.id === listingId);
+            l.status = 'requested';
+            saveListings(listings);
+            showMessage('listings-message', 'Pickup requested via FoodSave! Check your requests.', 'alert');
+            showSection('requests');
+        }
+
+        // My Requests - Updated headers/messages
+        document.getElementById('back-to-dashboard').addEventListener('click', () => showSection('dashboard'));
+
+        function displayRequests() {
+            const list = document.getElementById('requests-list');
+            list.innerHTML = '';
+            let requests = getRequests().filter(r => r.requester === currentUser.id);
+            if (requests.length === 0) {
+                list.innerHTML = '<li>No FoodSave requests yet.</li>';
+                return;
+            }
+            requests.forEach(req => {
+                const listing = getListings().find(l => l.id === req.listing);
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <h3>${listing ? listing.title : 'Unknown'}</h3>
+                    <p>Status: ${req.status}</p>
+                    <p>Listing ID: ${req.listing}</p>
+                    ${req.status === 'pending' ? `<button onclick="optimizeRoute(${req.listing})">Optimize Route</button>` : ''}
+                    ${req.route_directions ? `<p>Route: ${req.route_directions}</p>` : ''}
+                `;
+                list.appendChild(li);
+            });
+        }
+
+        // Route Optimization - Updated messages
+        async function optimizeRoute(listingId) {
+            const listing = getListings().find(l => l.id === listingId);
+            if (!listing || !currentUser.lat || !currentUser.lng) {
+                alert('Location info missing. Fetch nearby first via FoodSave.');
+                return;
+            }
+            try {
+                const request = {
+                    origin: new google.maps.LatLng(listing.lat, listing.lng),
+                    destination: new google.maps.LatLng(currentUser.lat, currentUser.lng),
+                    travelMode: 'DRIVING'
+                };
+                directionsService.route(request, (result, status) => {
+                    if (status === 'OK') {
+                        directionsRenderer.setDirections(result);
+                        const dist = result.routes[0].legs[0].distance.text;
+                        document.getElementById('route-info').innerHTML = `FoodSave Optimized Route: ${dist} - From donor to you.`;
+                        // Save to request
+                        let requestsFull = getRequests();
+                        let requestIdx = requestsFull.findIndex(r => r.listing === listingId && r.requester === currentUser.id);
+                        if (requestIdx !== -1) {
+                            requestsFull[requestIdx].route_directions = `Distance: ${dist} (Polyline: ${result.routes[0].overview_polyline.points})`;
+                            requestsFull[requestIdx].status = 'accepted';
+                            saveRequests(requestsFull);
+                        }
+                        showSection('map');
+                    } else {
+                        alert('Route failed via FoodSave: ' + status);
+                    }
+                });
+            } catch (err) {
+                alert('Route error: ' + err);
+            }
+        }
+
+        document.getElementById('back-from-map').addEventListener('click', () => showSection('dashboard'));
+
+        // Utility: Show Messages
+        function showMessage(id, msg, className = '') {
+            const el = document.getElementById(id);
+            el.innerHTML = `<div class="alert ${className}">${msg}</div>`;
+            setTimeout(() => el.innerHTML = '', 5000);
+        }
+
+        // Init: Check if User Logged In
+        window.onload = () => {
+            const savedUser = localStorage.getItem('currentUser');
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+                showSection('dashboard');
+                updateNav();
+                showUserInfo();
+                updateUserActions();
+            }
+        };
+
+        // Event Listeners for Dashboard Buttons (added in updateUserActions)
+        // They are now dynamic, but for list-food-btn etc., listeners are in HTML onclick where needed
+    </script>
+</body>
+</html>
+                
